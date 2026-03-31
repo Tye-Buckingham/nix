@@ -66,19 +66,18 @@
   } @ inputs: let
     system = "x86_64-linux";
     pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
-  in {
-    # system config
-    nixosConfigurations = {
-      tyeb = nixpkgs.lib.nixosSystem {
-        specialArgs = {inherit inputs pkgs-unstable;};
-        modules = [
-          ./hosts/tyeb
-          disko.nixosModules.disko
-          sops-nix.nixosModules.sops
-          home-manager.nixosModules.default
-        ];
-      };
+    pkgs = nixpkgs.legacyPackages.${system};
+   
+    machines = import ./hosts {
+      inherit
+        inputs
+        nixpkgs
+        nixpkgs-unstable
+        pkgs
+        ;
     };
+  in {
+    nixosConfigurations = machines.nixosConfigurations;
     # nix fmt
     formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.alejandra;
   };

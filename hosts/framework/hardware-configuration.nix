@@ -16,6 +16,7 @@
   boot.initrd.kernelModules = [];
   boot.kernelModules = ["kvm-amd"];
   boot.extraModulePackages = [];
+  boot.loader.grub.enable = false;
 
   fileSystems."/" = {
     device = "/dev/mapper/luks-a580cba4-621b-4e54-bc5f-c46d1646f4a7";
