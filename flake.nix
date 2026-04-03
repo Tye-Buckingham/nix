@@ -67,7 +67,7 @@
     system = "x86_64-linux";
     pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
     pkgs = nixpkgs.legacyPackages.${system};
-   
+
     machines = import ./hosts {
       inherit
         inputs

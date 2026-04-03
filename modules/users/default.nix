@@ -1,11 +1,14 @@
 {
   lib,
-  pkgs,
-}: {
+  nixpkgs,
+}: let
+  system = "x86_64-linux";
+in {
   mkUserCfg = {
-    pkgs,
+    nixpkgs,
     name,
   }: let
+    pkgs = nixpkgs.legacyPackages.${system};
     cfg = import ./${name}.nix;
   in {
     isNormalUser = true;
@@ -15,13 +18,13 @@
       "networkmanager"
       "wheel"
     ];
+    shell = pkgs."${cfg.shell}";
   };
 
   mkHomeManager = {
     inputs,
     users,
   }: let
-    system = "x86_64-linux";
     pkgs-unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
     pkgs = inputs.nixpkgs.legacyPackages.${system};
   in {
