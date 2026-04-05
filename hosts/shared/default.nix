@@ -8,7 +8,6 @@
   pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
   pkgs = nixpkgs.legacyPackages.${system};
 in {
-
   system.stateVersion = "25.11";
 
   boot.loader.grub.enable = false;
@@ -96,6 +95,8 @@ in {
       pam_u2f
       yubikey-manager
       age-plugin-yubikey
+      xwayland-satellite
+      waybar
     ])
     ++ (with pkgs-unstable; [
       sops
@@ -112,6 +113,4 @@ in {
     # this port is not always connected and not required to be online
     linkConfig.RequiredForOnline = "no";
   };
-
-
 }

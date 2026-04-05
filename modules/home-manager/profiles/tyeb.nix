@@ -1,6 +1,6 @@
 {
-  config,
   pkgs,
+  userConfig,
   ...
 }: let
   tex = pkgs.texlive.combine {
@@ -23,10 +23,7 @@
     #(setq org-preview-latex-default-process 'dvisvgm)
   };
 in {
-  imports = [
-  ];
-
-  home.username = "tyeb";
+  home.username = userConfig.username;
   home.stateVersion = "25.11";
   programs.home-manager.enable = true;
 
@@ -51,6 +48,10 @@ in {
     ripgrep
     tex
     dia
+    diffoscope
+    fuzzel
+    swaylock
+    alacritty
   ];
 
   home.file.".emacs.d/init-cua.el".text = ''
@@ -118,15 +119,15 @@ in {
         kaolin-themes
         ripgrep
       ];
-    extraConfig = builtins.readFile ../../../dot-files/tyeb/.emacs;
+    extraConfig = builtins.readFile ../../../dot-files/${userConfig.username}/.emacs;
   };
 
   # Enter git details:
   programs.git = {
     enable = true;
     settings.user = {
-      email = "tye.buckingham@lowrisc.org";
-      name = "Tye Buckingham";
+      email = userConfig.email;
+      name = userConfig.fullName;
     };
   };
 }

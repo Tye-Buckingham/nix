@@ -3,10 +3,12 @@
   nixpkgs,
   nixpkgs-unstable,
   user-helpers,
+  userConfig,
   ...
 }: let
+  lib = nixpkgs.lib;
   shared = import ../shared {inherit inputs nixpkgs nixpkgs-unstable;};
-  in {
+in {
   imports = [
     # ./fs.nix # migrate to disko if reformatting at some point
     ./hardware-configuration.nix
@@ -14,23 +16,23 @@
     shared
   ];
 
-  networking.hostName = "tyeb"; # Define your hostname.
+  networking.hostName = userConfig.hostname; # Define your hostname.
 
-  users.users.tyeb = user-helpers.mkUserCfg {
+  users.users.${userConfig.username} = user-helpers.mkUserCfg {
     inherit nixpkgs;
-    name = "tyeb";
+    name = userConfig.username;
   };
 
   home-manager = user-helpers.mkHomeManager {
     inherit inputs;
-    users = ["tyeb"];
+    users = [userConfig.username];
   };
 
   networking.networkmanager.enable = true;
 
   # lowrisc specific
   lowrisc = {
-    identity = "tye.buckingham@lowrisc.org";
+    identity = userConfig.email;
     auth.gcloudCli.enable = true;
     configSync.enable = true;
     nebula.enable = true;
@@ -64,14 +66,13 @@
 
   # Install firefox.
   programs.firefox.enable = true;
-
   programs.fish.enable = true;
+  programs.niri.enable = true;
 
   nixpkgs.config.allowUnfree = true; # needed for 1password
   programs._1password.enable = true;
   programs._1password-gui = {
     enable = true;
-    polkitPolicyOwners = ["tyeb"];
+    polkitPolicyOwners = [userConfig.username];
   };
-
 }

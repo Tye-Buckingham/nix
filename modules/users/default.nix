@@ -1,6 +1,7 @@
 {
   lib,
   nixpkgs,
+  userConfig
 }: let
   system = "x86_64-linux";
 in {
@@ -9,16 +10,16 @@ in {
     name,
   }: let
     pkgs = nixpkgs.legacyPackages.${system};
-    cfg = import ./${name}.nix;
   in {
     isNormalUser = true;
     createHome = true;
-    description = "${cfg.fullName}";
+    description = "${userConfig.fullName}";
     extraGroups = [
       "networkmanager"
       "wheel"
+      "bluetooth"
     ];
-    shell = pkgs."${cfg.shell}";
+    shell = pkgs."${userConfig.shell}";
   };
 
   mkHomeManager = {
@@ -28,7 +29,7 @@ in {
     pkgs-unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
     pkgs = inputs.nixpkgs.legacyPackages.${system};
   in {
-    extraSpecialArgs = {inherit inputs pkgs-unstable pkgs;};
+    extraSpecialArgs = {inherit inputs pkgs-unstable pkgs userConfig;};
     useUserPackages = true;
     useGlobalPkgs = true;
     users = lib.genAttrs users (name:
