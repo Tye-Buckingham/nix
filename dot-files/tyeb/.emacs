@@ -4,27 +4,27 @@
 (setq warning-minimum-level :error)
 (setq debug-on-error nil)
 
- (setq package-list
-   '(all-the-icons exec-path-from-shell toml-mode quelpa-use-package quelpa lsp-ui flymake-easy arduino-mode annotate org-arbeitszeit org-elp flycheck-grammarly grammarly bnf-mode docker-compose-mode lsp-mode rustic rust-auto-use ob-rust flycheck-rust cargo-mode cargo rust-mode ht isortify python-isort basic-c-compile kivy-mode highlight-doxygen python-mode flycheck-pycheckers deadgrep eglot-fsharp ob-fsharp fsharp-mode aggressive-indent nhexl-mode languagetool flycheck-languagetool hungry-delete tikz dashboard function-args hydra dumb-jump flycheck kaolin-themes solarized-theme theme-changer neotree ob-async babel latex-math-preview math-symbol-lists cdlatex latex-unicode-math-mode latex-extra mips-mode ggtags afternoon-theme org iedit anzu comment-dwim-2 ws-butler dtrt-indent yasnippet undo-tree volatile-highlights helm-gtags helm-projectile zygospore projectile company use-package helm which-key))
+(setq package-list
+      '(all-the-icons exec-path-from-shell toml-mode quelpa-use-package quelpa lsp-ui flymake-easy arduino-mode annotate org-arbeitszeit org-elp flycheck-grammarly grammarly bnf-mode docker-compose-mode lsp-mode rustic rust-auto-use ob-rust flycheck-rust cargo-mode cargo rust-mode ht isortify python-isort basic-c-compile kivy-mode highlight-doxygen python-mode flycheck-pycheckers deadgrep eglot-fsharp ob-fsharp fsharp-mode aggressive-indent nhexl-mode languagetool flycheck-languagetool hungry-delete tikz dashboard function-args hydra dumb-jump flycheck kaolin-themes solarized-theme theme-changer neotree ob-async babel latex-math-preview math-symbol-lists cdlatex latex-unicode-math-mode latex-extra mips-mode ggtags afternoon-theme org iedit anzu comment-dwim-2 ws-butler dtrt-indent yasnippet undo-tree volatile-highlights helm-gtags helm-projectile zygospore projectile company use-package helm which-key))
 
 
 (require 'package)
-; list the repositories containing them
+					; list the repositories containing them
 (setq package-archives
-   '(("gnu" . "https://elpa.gnu.org/packages/")
-     ("melpa-stable" . "https://stable.melpa.org/packages/")
-     ("melpa" . "https://melpa.org/packages/")
-     ("nongnu" . "https://elpa.nongnu.org/nongnu/")
-     ("org" . "http://orgmode.org/elpa/")))
+      '(("gnu" . "https://elpa.gnu.org/packages/")
+	("melpa-stable" . "https://stable.melpa.org/packages/")
+	("melpa" . "https://melpa.org/packages/")
+	("nongnu" . "https://elpa.nongnu.org/nongnu/")
+	("org" . "http://orgmode.org/elpa/")))
 
-; activate all the packages (in particular autoloads)
+					; activate all the packages (in particular autoloads)
 (package-initialize)
 
-; fetch the list of packages available
+					; fetch the list of packages available
 (unless package-archive-contents
   (package-refresh-contents))
 
-; install the missing packages
+					; install the missing packages
 (dolist (package package-list)
   (unless (package-installed-p package)
     (package-install package)))
@@ -40,6 +40,41 @@
 ;; kill-buffer-and-window (popups when in multi-window
 (global-set-key (kbd "C-x x") 'kill-buffer-and-window)
 (global-set-key (kbd "C-/") 'comment-dwim)
+
+;; window resizing
+(global-set-key (kbd "M-<left>")  'shrink-window-horizontally)
+(global-set-key (kbd "M-<right>") 'enlarge-window-horizontally)
+(global-set-key (kbd "M-<down>")  'shrink-window)
+(global-set-key (kbd "M-<up>")    'enlarge-window)
+(global-set-key (kbd "M-=")       'balance-windows)
+
+;; recentf
+(require 'helm-for-files)
+(require 'helm-buffers)
+(define-key helm-map (kbd "<tab>") 'helm-execute-persistent-action)
+(define-key helm-map (kbd "C-z")   'helm-select-action)
+(defun my-helm-find-or-mini ()
+  "helm-mini + helm-find-files in one session."
+  (interactive)
+  (unless helm-source-buffers-list
+    (setq helm-source-buffers-list
+          (helm-make-source "Buffers" 'helm-source-buffers)))
+  (unless helm-source-find-files
+    (setq helm-source-find-files
+          (helm-make-source "Find Files" 'helm-source-ffiles)))
+  (helm :sources '(helm-source-buffers-list
+                   helm-source-recentf
+                   helm-source-find-files
+                   helm-source-buffer-not-found)
+        :buffer "*helm find*"
+        :ff-transformer-show-only-basename nil
+        :prompt "Find: "))
+(global-set-key (kbd "C-x C-f") #'my-helm-find-or-mini)
+
+
+;; (global-set-key (kbd "C-x C-f") #'helm-mini)
+(setq recentf-max-saved-items 200)
+(setq recentf-auto-cleanup 'never)
 
 (require 'quelpa)
 (require 'quelpa-use-package)
@@ -63,6 +98,27 @@ Saves to a temp file and puts the filename in the kill ring."
 
 (global-set-key (kbd "C-c s") 'screenshot-svg)
 
+;; peek hjson
+(defun peek-hjson ()
+  (interactive)
+  (let* ((path (thing-at-point 'filename t))
+         (clean (replace-regexp-in-string "{proj_root}/" "" path))
+         (full (expand-file-name clean (projectile-project-root))))
+    (display-buffer (find-file-noselect full))))
+(global-set-key (kbd "C-c C-p") 'peek-hjson)
+
+;; write file
+(defun my/write-file ()
+  (interactive)
+  (unless buffer-file-name
+    (user-error "Buffer is not visiting a file"))
+  (let ((before-save-hook nil)
+	(after-save-hook nil)
+	(write-file-functions nil)
+	(write-contents-functions nil))
+    (basic-save-buffer)))
+(global-set-key (kbd "C-x C-w") 'my/write-file)
+
 ;; shell
 (use-package shell-here
   :ensure t)
@@ -72,6 +128,12 @@ Saves to a temp file and puts the filename in the kill ring."
   :ensure t)
 (global-set-key (kbd "C-p") 'shell-pop)
 
+;; claude
+(use-package claude-code-ide
+  :quelpa (claude-code-ide :fetcher github :repo "manzaltu/claude-code-ide.el")
+  :bind ("C-c C-'" . claude-code-ide-menu)
+  :config
+  (claude-code-ide-emacs-tools-setup))
 
 ;; font-size
 (set-face-attribute 'default nil :height 180)
@@ -106,6 +168,37 @@ Saves to a temp file and puts the filename in the kill ring."
             (message "Face at point %d: %s" (point) face)))
         (forward-char 1)))))
 
+;; get pop face
+(defun my/all-buffers ()
+  (interactive)
+  (run-with-timer 3 nil
+		  (lambda ()
+		    (message "All buffers: %s" (mapcar #'buffer-name (buffer-list))))))
+
+
+(defun my/dump-lsp-doc-faces ()
+  (interactive)
+  (run-with-timer 3 nil
+		  (lambda ()
+		    (when-let ((buf (get-buffer " *lsp-ui-doc-*")))
+		      (with-current-buffer buf
+			(let (faces)
+			  (goto-char (point-min))
+			  (while (not (eobp))
+			    (let ((f (get-text-property (point) 'face)))
+			      (when f (push f faces)))
+			    (forward-char))
+			  (message "Faces: %s" (delete-dups faces))))))))
+
+
+;; emacs-reader
+;; (use-package reader
+;;   :straight '(reader :type git :host codeberg :repo "MonadicSheep/emacs-reader"
+;;   		     :files (:defaults "render-core.so")
+;;   		     :pre-build ("make" "all")))
+(use-package reader
+  :mode (("\\.pdf\\'" . reader-mode)
+         ("\\.epub\\'" . reader-mode)))
 
 ;; faster projectile grep
 (setq projectile-generic-command "rg --files --hidden"
@@ -117,7 +210,7 @@ Saves to a temp file and puts the filename in the kill ring."
   (helm-projectile-on))
 
 ;;; ansible-lint
-; Compile regex for ansible-lint
+					; Compile regex for ansible-lint
 (use-package compile
   :ensure t)
 (add-to-list 'compilation-error-regexp-alist
@@ -126,12 +219,12 @@ Saves to a temp file and puts the filename in the kill ring."
              '(yaml "^\\(.*?\\):\\([0-9]+\\)" 1 2)
              )
 
-; Replace make -k with ansible-lint, with an UTF-8 locale to avoid crashes
+					; Replace make -k with ansible-lint, with an UTF-8 locale to avoid crashes
 (defun ansible-lint-errors ()
   (make-local-variable 'compile-command)
   (let ((ansiblelint_command "ansible-lint ") (loc "LANG=C.UTF-8 "))
     (setq compile-command (concat loc ansiblelint_command buffer-file-name)))
-)
+  )
 (add-hook 'yaml-mode-hook 'ansible-lint-errors)
 
 ;; git gutter
@@ -151,7 +244,7 @@ Saves to a temp file and puts the filename in the kill ring."
 (add-hook 'after-save-hook 'git-gutter:update-all-windows)
 
 ;; git
-; (global-diff-hl-mode)
+					; (global-diff-hl-mode)
 
 ;; dashboard
 (use-package dashboard
@@ -170,6 +263,7 @@ Saves to a temp file and puts the filename in the kill ring."
 
 (setq org-image-actual-width nil)
 (setq org-src-fontify-natively t)
+(setq markdown-fontify-code-blocks-natively t)
 (tool-bar-mode -1)
 (tab-bar-mode 1)
 
@@ -203,7 +297,7 @@ Saves to a temp file and puts the filename in the kill ring."
 
 ;; fish shell/vterm
 (use-package vterm
-    :ensure t)
+  :ensure t)
 ;; (add-to-list 'load-path "~/temp/emacs-libvterm")
 ;; (use-package vterm
 ;;   :ensure t)
@@ -214,6 +308,62 @@ Saves to a temp file and puts the filename in the kill ring."
                         ("dired" dired)
                         ("ediff-files" ediff-files)))
 
+;; tmux/vterm
+(setq vterm-shell "tmux new-session -A -s main")
+(setq vterm-enable-mouse t)
+(setq vterm-max-scrollback 10000)
+(defvar vterm-cua-override-map (make-sparse-keymap))
+(define-key vterm-cua-override-map (kbd "C-v") #'vterm-yank)
+(add-hook 'vterm-mode-hook
+	  (lambda ()
+	    (setq-local emulation-mode-map-alists
+			(list `((cua-mode . ,vterm-cua-override-map))))))
+;; (add-hook 'vterm-mode-hook
+;; 	  (lambda ()
+;; 	    (local-set-key (kbd "<mouse-4>") #'vterm-send-up)
+;; 	    (local-set-key (kbd "<mouse-5>") #'vterm-send-down)))
+;; (add-hook 'vterm-mode-hook
+;; 	  (lambda ()
+;; 	    (local-set-key (kbd "<wheel-up>") #'vterm-send-up)
+;; 	    (local-set-key (kbd "<wheel-down>") #'vterm-send-down)))
+
+;; (defvar-local vterm-in-tmux-copy-mode nil)
+
+;; (add-hook 'vterm-mode-hook
+;; 	  (lambda ()
+;; 	    (local-set-key (kbd "<wheel-up>")
+;; 			   (lambda () (interactive)
+;; 			     (unless vterm-in-tmux-copy-mode
+;; 			       (vterm-send-key "a" nil nil t)
+;; 			       (vterm-send-string "[")
+;; 			       (setq vterm-in-tmux-copy-mode t))
+;; 			     (dotimes (_ 3) (vterm-send-up))))
+;; 	    (local-set-key (kbd "<wheel-down>")
+;; 			   (lambda () (interactive)
+;; 			     (when vterm-in-tmux-copy-mode
+;; 			       (dotimes (_ 3) (vterm-send-down)))))))
+
+(add-hook 'vterm-mode-hook
+	  (lambda ()
+	    (local-set-key (kbd "<wheel-up>")
+			   (lambda (event) (interactive "e")
+			     (let* ((pos (event-start event))
+				    (col (1+ (car (posn-col-row pos))))
+				    (row (1+ (cdr (posn-col-row pos)))))
+			       (vterm-send-string (format "\e[<64;%d;%dM" col row)))))
+	    (local-set-key (kbd "<wheel-down>")
+			   (lambda (event) (interactive "e")
+			     (let* ((pos (event-start event))
+				    (col (1+ (car (posn-col-row pos))))
+				    (row (1+ (cdr (posn-col-row pos)))))
+			       (vterm-send-string (format "\e[<65;%d;%dM" col row)))))))
+
+(define-key vterm-cua-override-map (kbd "C-c")
+	    (lambda () (interactive)
+	      (if (use-region-p)
+		  (cua-copy-region nil)
+		(vterm-send-key "c" nil nil t))))
+
 ;; cua-mode
 (load "~/.emacs.d/init-cua.el")
 ;;(cua-mode t)
@@ -223,6 +373,26 @@ Saves to a temp file and puts the filename in the kill ring."
   (local-set-key (kbd "C-c i") 'python-insert-docstring-with-google-style-at-point)
   )
 (add-hook 'python-mode-hook 'set-python-keybindings)
+
+;; python 8 space
+(defun my/python-visual-wide-indent ()
+  "Make 4-space Python indents *look* 8 wide without changing the file."
+  ;; Keep the actual file using 4 spaces, no tabs.
+  (setq-local indent-tabs-mode nil)
+  (setq-local python-indent-offset 4)
+  (setq-local tab-width 4)
+  ;; Visually double the indentation using a buffer-local display spec.
+  (font-lock-add-keywords
+   nil
+   '(("^\\( +\\)"
+      (1 (list 'face nil 'display
+               (make-string (* 2 (length (match-string 1))) ?\s)))))
+   'append)
+  (font-lock-flush))
+
+(add-hook 'python-mode-hook #'my/python-visual-wide-indent)
+;; If you use python-ts-mode (tree-sitter), also add:
+(add-hook 'python-ts-mode-hook #'my/python-visual-wide-indent)
 
 ;; gas mode
 ;; (add-to-list 'load-path "~/.emacs.d/gas-mode")
@@ -237,9 +407,9 @@ Saves to a temp file and puts the filename in the kill ring."
     (while
         (and
          (string-match-p "^\*" (buffer-name))
+         (not (string-match-p "^\*vterm" (buffer-name)))
          (not ( equal bread-crumb (buffer-name) )) )
       (next-buffer))))
-(global-set-key [remap next-buffer] 'next-code-buffer)
 
 (defun previous-code-buffer ()
   (interactive)
@@ -278,7 +448,32 @@ Saves to a temp file and puts the filename in the kill ring."
   ((lsp-mode . lsp-enable-which-key-integration)
    (python-mode . lsp)
    (ada-mode . lsp)
-   (sh-mode . lsp))
+   (sh-mode . lsp)
+   (terraform-mode . lsp)
+   (dockerfile-mode . lsp)
+   (yaml-mode . lsp))
+  :config
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("terraform-ls" "serve"))
+		    :major-modes '(terraform-mode)
+		    :server-id 'terraform-ls))
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("yaml-language-server" "--stdio"))
+		    :major-modes '(yaml-mode)
+		    :server-id 'yaml-language-server))
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("helm_ls" "serve"))
+		    :major-modes '(yaml-mode)
+		    :server-id 'helm_ls))
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("nixd"))
+		    :major-modes '(nix-mode)
+		    :server-id 'nix-lsp))
+
+  ;; (lsp-register-client
+  ;;  (make-lsp-client :new-connection (lsp-stdio-connection '("basedpyright-langserver" "--stdio"))
+  ;; 		    :major-modes '(python-mode)
+  ;; 		    :server-id 'basedpyright))
   :custom
   ;; what to use when checking on-save. "check" is default, I prefer clippy
   (lsp-idledelay nil)
@@ -288,7 +483,7 @@ Saves to a temp file and puts the filename in the kill ring."
   (lsp-log-io t)
   (lsp-trace t)
   (lsp-completion-enable t)
-  (lsp-enable-text-document-sync nil)
+  (lsp-enable-text-document-sync t)
   (python-indent-trigger-commands nil)
   (lsp-use-plists t)
   (lsp-keep-workspace-alive t)
@@ -338,10 +533,10 @@ Saves to a temp file and puts the filename in the kill ring."
 (use-package lsp-pyright
   :ensure t
   :custom (lsp-pyright-langserver-command "basedpyright") ;; or basedpyright
-  (lsp-pyright-completion-provider nil)  ;; Disable Pyright completions
+  ;;(lsp-pyright-completion-provider nil)  ;; Disable Pyright completions
   :hook (python-mode . (lambda ()
-                          (require 'lsp-pyright)
-                          (lsp))))  ; or lsp-deferred
+                         (require 'lsp-pyright)
+                         (lsp))))  ; or lsp-deferred
 
 ;; (use-package lsp-jedi
 ;;  :ensure)
@@ -360,7 +555,7 @@ Saves to a temp file and puts the filename in the kill ring."
 
 
 (setq lsp-disabled-clients '(pylsp ruff jedi semgrep-ls))
-(setq lsp-enabled-clients '(bash-ls pyright groovy-ls ada-ls))
+(setq lsp-enabled-clients '(nix-lsp helm-lsp bash-ls pyright ada-ls terraform-ls terraform-lsp dockerfile-ls yaml-ls helm_ls yaml-language-server))
 
 ;; uncomment following if uncommenting main block
 ;; (setq lsp-ui-doc-enable nil)
@@ -376,7 +571,6 @@ Saves to a temp file and puts the filename in the kill ring."
   (add-hook 'text-mode-hook 'yas-minor-mode))
 
 ;; company
-
 (use-package company
   :ensure
   :config
@@ -387,10 +581,10 @@ Saves to a temp file and puts the filename in the kill ring."
   (setq company-backends '((company-capf company-dabbrev)))
   :bind
   (:map company-active-map
-              ("C-n". company-select-next)
-              ("C-p". company-select-previous)
-              ("M-<". company-select-first)
-              ("M->". company-select-last))
+        ("C-n". company-select-next)
+        ("C-p". company-select-previous)
+        ("M-<". company-select-first)
+        ("M->". company-select-last))
   (:map company-mode-map
         ("<tab>". tab-indent-or-complete)
         ("TAB". tab-indent-or-complete)))
@@ -445,17 +639,17 @@ Saves to a temp file and puts the filename in the kill ring."
   (exec-path-from-shell-initialize))
 
 
-    (use-package fish-completion
-    :ensure t
-    :config
-    (global-fish-completion-mode))
-  ;; (use-package eshell-prompt-extras
-  ;; :ensure t
-  ;; :config
-  ;; (setq epe-show-python-info nil)
-  ;; )
+(use-package fish-completion
+  :ensure t
+  :config
+  (global-fish-completion-mode))
+;; (use-package eshell-prompt-extras
+;; :ensure t
+;; :config
+;; (setq epe-show-python-info nil)
+;; )
 
-  (use-package eshell-git-prompt
+(use-package eshell-git-prompt
   :ensure t
   :config
   (eshell-git-prompt-use-theme 'git-radar)
@@ -554,6 +748,30 @@ Saves to a temp file and puts the filename in the kill ring."
 ;;	    (flycheck-mode t)
 ;;	    (setq-local flycheck-checker 'cpc)))
 
+;; markdown preview pandoc
+(custom-set-variables
+ '(markdown-command "pandoc --no-highlight"))
+
+;; inject mermaid.js + highlight.js into markdown previews
+(setq markdown-xhtml-header-content
+      "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css\">
+<script src=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js\"></script>
+<script type=\"module\">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, theme: 'default' });
+  document.addEventListener('DOMContentLoaded', async () => {
+    const blocks = document.querySelectorAll('pre.mermaid code');
+    for (const code of blocks) {
+      const div = document.createElement('div');
+      div.className = 'mermaid';
+      div.textContent = code.textContent;
+      code.closest('pre').replaceWith(div);
+    }
+    await mermaid.run();
+    document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+  });
+</script>")
+
 ;; vale
 (flycheck-define-checker vale
   "A checker for prose"
@@ -585,6 +803,24 @@ Saves to a temp file and puts the filename in the kill ring."
   (setcar (nthcdr 4 org-emphasis-regexp-components) 5)
   (org-set-emph-re 'org-emphasis-regexp-components org-emphasis-regexp-components))
 
+;; auto-fold *** sections where all checkboxes are done [X]
+(defun my/org-fold-completed-sections ()
+  "Fold level-3 headings whose checkboxes are all checked [X]."
+  (when (derived-mode-p 'org-mode)
+    (save-excursion
+      (org-map-entries
+       (lambda ()
+         (let* ((end (save-excursion (org-end-of-subtree t t) (point)))
+                (body (buffer-substring-no-properties (point) end)))
+           (when (and (string-match-p "\\[X\\]" body)
+                      (not (string-match-p "\\[ \\]" body)))
+             (if (fboundp 'org-fold-subtree)
+                 (org-fold-subtree t)
+               (outline-hide-subtree)))))
+       "LEVEL=3"))))
+
+(add-hook 'org-mode-hook #'my/org-fold-completed-sections)
+
 ;; org-mode export
 (setq org-latex-pdf-process (list "latexmk -f -pdf -bibtex -shell-escape %f"))
 ;; (setq org-latex-inputenc-alist '(("utf8" . "utf8x")))
@@ -608,16 +844,21 @@ Saves to a temp file and puts the filename in the kill ring."
 (add-hook 'c-mode-common-hook 'doxymacs-mode)
 
 (defun my-doxymacs-font-lock-hook ()
-    (if (or (eq major-mode 'c-mode) (eq major-mode 'c++-mode))
-        (doxymacs-font-lock)))
-  (add-hook 'font-lock-mode-hook 'my-doxymacs-font-lock-hook)
+  (if (or (eq major-mode 'c-mode) (eq major-mode 'c++-mode))
+      (doxymacs-font-lock)))
+(add-hook 'font-lock-mode-hook 'my-doxymacs-font-lock-hook)
 
 ;; python
-(use-package python-isort
-  :ensure t)
-(add-hook 'python-mode-hook 'python-isort-on-save-mode)
-(add-hook 'python-mode-hook 'isortify-mode)
-;;(add-hook 'python-mode-hook 'py-yapf-enable-on-save)
+;; ruff format + remove unused imports on save via apheleia
+(use-package apheleia
+  :demand t
+  :config
+  (setf (alist-get 'ruff-fix apheleia-formatters)
+        '("ruff" "check" "-n" "--fix" "--fix-only"
+          "--stdin-filename" filepath "-"))
+  (setf (alist-get 'python-mode apheleia-mode-alist)
+        '(ruff-fix ruff))
+  (apheleia-global-mode +1))
 (defun set-python-keybindings ()
   (local-set-key (kbd "C-c i") 'python-insert-docstring-with-google-style-at-point)
   )
@@ -631,7 +872,7 @@ Saves to a temp file and puts the filename in the kill ring."
 ;; fly-check
 (use-package flycheck
   :ensure t)
-  ;; :init (global-flycheck-mode))
+;; :init (global-flycheck-mode))
 
 (use-package bison-mode
   :ensure t)
@@ -649,23 +890,23 @@ Saves to a temp file and puts the filename in the kill ring."
 (with-eval-after-load 'ox-latex
   (add-to-list 'org-latex-classes
                '("cmpreport"
-               "\\documentclass{cmpreport}"
-               ("\\section{%s}" . "\\section*{%s}")
-               ("\\subsection{%s}" . "\\subsection*{%s}")
-               ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
-               ("\\paragraph{%s}" . "\\paragraph*{%s}")
-               ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
+		 "\\documentclass{cmpreport}"
+		 ("\\section{%s}" . "\\section*{%s}")
+		 ("\\subsection{%s}" . "\\subsection*{%s}")
+		 ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
+		 ("\\paragraph{%s}" . "\\paragraph*{%s}")
+		 ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
 
 
 (with-eval-after-load 'ox-latex
   (add-to-list 'org-latex-classes
 	       '("ueacmpstyle"
-	       "\\documentclass{ueacmpstyle}"
-	       ("\\section{%s}" . "\\section*{%s}")
-	       ("\\subsection{%s}" . "\\subsection*{%s}")
-	       ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
-	       ("\\paragraph{%s}" . "\\paragraph*{%s}")
-	       ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
+		 "\\documentclass{ueacmpstyle}"
+		 ("\\section{%s}" . "\\section*{%s}")
+		 ("\\subsection{%s}" . "\\subsection*{%s}")
+		 ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
+		 ("\\paragraph{%s}" . "\\paragraph*{%s}")
+		 ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))))
 
 
 (with-eval-after-load 'rust-mode
@@ -689,22 +930,22 @@ Saves to a temp file and puts the filename in the kill ring."
 (defvar match-paren--idle-timer nil)
 (defvar match-paren--delay 0.5)
 (setq match-paren--idle-timer
-     (run-with-idle-timer match-paren--delay t #'blink-matching-open))
+      (run-with-idle-timer match-paren--delay t #'blink-matching-open))
 
 ;; window transp
 (defun toggle-window-transparency ()
-   "Cycle the frame transparency from default to transparent."
-   (interactive)
-   (let ((transparency 90)
-         (opacity 100))
-     (if (and (not (eq (frame-parameter nil 'alpha) nil))
-              (< (frame-parameter nil 'alpha) opacity))
-         (set-frame-parameter nil 'alpha opacity)
-       (set-frame-parameter nil 'alpha transparency))))
-;turn on transparency by default
+  "Cycle the frame transparency from default to transparent."
+  (interactive)
+  (let ((transparency 90)
+        (opacity 100))
+    (if (and (not (eq (frame-parameter nil 'alpha) nil))
+             (< (frame-parameter nil 'alpha) opacity))
+        (set-frame-parameter nil 'alpha opacity)
+      (set-frame-parameter nil 'alpha transparency))))
+					;turn on transparency by default
 (add-hook 'after-init-hook 'toggle-window-transparency)
-;theme loads deferred through cycle-theme config
-;default theme in cycle-themes init (and customizations.el)
+					;theme loads deferred through cycle-theme config
+					;default theme in cycle-themes init (and customizations.el)
 
 ;; duplicate line
 (defun duplicate-line (arg)
@@ -745,11 +986,11 @@ Saves to a temp file and puts the filename in the kill ring."
 
 
 ;;; Jump to a random line
-; sburke@cpan.org
+					; sburke@cpan.org
 
 (defun goto-random-line ()
   "Go to a random line in this buffer."
-  ; good for electrobibliomancy.
+					; good for electrobibliomancy.
   (interactive)
   (goto-line (1+ (random (buffer-line-count)))))
 
@@ -759,12 +1000,12 @@ Saves to a temp file and puts the filename in the kill ring."
 
 ;; auto close non-unique windows
 (defun close-non-unique () (interactive)
-  (if (= (length (delete-dups (mapcar #'window-buffer (window-list)))) 1)
-      (if (> (length (window-list)) 1)
-	  (delete-other-windows)
-	)
-    )
-  )
+       (if (= (length (delete-dups (mapcar #'window-buffer (window-list)))) 1)
+	   (if (> (length (window-list)) 1)
+	       (delete-other-windows)
+	     )
+	 )
+       )
 ;; (advice-add 'close-non-unique :after 'kill-this-buffer)
 
 
@@ -792,11 +1033,11 @@ otherwise it could decide to silently do nothing."
 ;; code folding
 (defvar hs-special-modes-alist
   (mapcar 'purecopy
-  '((c-mode "{" "}" "/[*/]" nil nil)
-    (c++-mode "{" "}" "/[*/]" nil nil)
-    (bibtex-mode ("@\\S(*\\(\\s(\\)" 1))
-    (java-mode "{" "}" "/[*/]" nil nil)
-    (js-mode "{" "}" "/[*/]" nil))))
+	  '((c-mode "{" "}" "/[*/]" nil nil)
+	    (c++-mode "{" "}" "/[*/]" nil nil)
+	    (bibtex-mode ("@\\S(*\\(\\s(\\)" 1))
+	    (java-mode "{" "}" "/[*/]" nil nil)
+	    (js-mode "{" "}" "/[*/]" nil))))
 
 (load-library "hideshow")
 (global-set-key (kbd "C-=") 'hs-toggle-hiding)
@@ -822,27 +1063,27 @@ otherwise it could decide to silently do nothing."
 (add-to-list 'load-path "~/.emacs.d/hideshow-org/hideshow-org/")
 (require 'hideshow-org)
 (global-set-key "\C-ch" 'hs-org/minor-mode)
-    (defun toggle-selective-display (column)
-      (interactive "P")
-      (set-selective-display
-       (or column
-           (unless selective-display
-             (1+ (current-column))))))
+(defun toggle-selective-display (column)
+  (interactive "P")
+  (set-selective-display
+   (or column
+       (unless selective-display
+         (1+ (current-column))))))
 
-    (defun toggle-hiding (column)
-      (interactive "P")
-      (if hs-minor-mode
-          (if (condition-case nil
-                  (hs-toggle-hiding)
-                (error t))
-              (hs-show-all))
-        (toggle-selective-display column)))
+(defun toggle-hiding (column)
+  (interactive "P")
+  (if hs-minor-mode
+      (if (condition-case nil
+              (hs-toggle-hiding)
+            (error t))
+          (hs-show-all))
+    (toggle-selective-display column)))
 
-    (defun display-code-line-counts (ov)
-      (when (eq 'code (overlay-get ov 'hs))
-        (overlay-put ov 'help-echo
-                     (buffer-substring (overlay-start ov)
- 		                      (overlay-end ov)))))
+(defun display-code-line-counts (ov)
+  (when (eq 'code (overlay-get ov 'hs))
+    (overlay-put ov 'help-echo
+                 (buffer-substring (overlay-start ov)
+ 		                   (overlay-end ov)))))
 
 (setq hs-set-up-overlay 'display-code-line-counts)
 
@@ -853,10 +1094,10 @@ otherwise it could decide to silently do nothing."
 (add-hook 'c-mode-hook (lambda () (local-set-key (kbd "C-d") 'duplicate-line)))
 (add-hook 'c++-mode-hook (lambda ()
 			   (unless (derived-mode-p 'bison-mode)
-			       (flycheck-select-checker 'c/c++-gcc))))
+			     (flycheck-select-checker 'c/c++-gcc))))
 (add-hook 'c-mode-hook (lambda ()
 			 (unless (derived-mode-p 'bison-mode)
-			 (flycheck-select-checker 'c/c++-gcc))))
+			   (flycheck-select-checker 'c/c++-gcc))))
 
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
@@ -887,7 +1128,7 @@ otherwise it could decide to silently do nothing."
      "57e3f215bef8784157991c4957965aa31bac935aca011b29d7d8e113a652b693"
      default))
  '(fci-rule-color "#383838")
-;; '(flymake-cppcheck-enable "warning,performance,information,style")
+ ;; '(flymake-cppcheck-enable "warning,performance,information,style")
  '(global-auto-revert-mode t)
  '(neo-window-fixed-size t)
  '(neo-window-width 30)
@@ -908,7 +1149,7 @@ otherwise it could decide to silently do nothing."
 	      flycheck-languagetool flycheck-mypy flycheck-projectile
 	      flycheck-pycheckers flycheck-rust flymake-easy flymd
 	      function-args ggtags git-gutter-fringe grip-mode
-	      groovy-mode helm-ag helm-gtags helm-project-persist
+	      helm-ag helm-gtags helm-project-persist
 	      helm-projectile helm-rg highlight
 	      highlight-doxygen hungry-delete iedit isortify
 	      jedi-direx kaolin-themes kivy-mode languagetool
@@ -952,11 +1193,11 @@ otherwise it could decide to silently do nothing."
 (setq-default flycheck-disabled-checkers '(emacs-lisp-checkdoc))
 (fa-config-default)
 ;; tab-nine
-;(use-package company-tabnine
-;  :ensure t)
-;(add-to-list 'company-backends #'company-tabnine)
-;(setq company-idle-delay 0)
-;(setq company-show-numbers t)
+					;(use-package company-tabnine
+					;  :ensure t)
+					;(add-to-list 'company-backends #'company-tabnine)
+					;(setq company-idle-delay 0)
+					;(setq company-show-numbers t)
 
 ;; set Env
 (let ((path (shell-command-to-string "> ")))
@@ -968,7 +1209,7 @@ otherwise it could decide to silently do nothing."
 
 (defun my-set-title()
   (interactive)
-    (sleep-for 0.1)
+  (sleep-for 0.1)
   (comint-send-string "*shell*"  "PS1='> '")
 
   (comint-send-input))
@@ -998,10 +1239,10 @@ otherwise it could decide to silently do nothing."
 
 ;; Removes *Completions* from buffer after you've opened a file.
 (add-hook 'minibuffer-exit-hook
-      '(lambda ()
-         (let ((buffer "*Completions*"))
-           (and (get-buffer buffer)
-                (kill-buffer buffer)))))
+	  '(lambda ()
+             (let ((buffer "*Completions*"))
+               (and (get-buffer buffer)
+                    (kill-buffer buffer)))))
 
 ;; babel c
 (org-babel-do-load-languages
@@ -1040,7 +1281,7 @@ otherwise it could decide to silently do nothing."
                 (setq show-trailing-whitespace t)
                 (c-set-style "linux-tabs-only")))))
 
-    (setq c-default-style "linux")
+(setq c-default-style "linux")
 (setq mips-interpreter "/usr/lib/qtspim/bin/qtspim")
 (add-to-list 'exec-path "/usr/lib/qtspim/bin")
 
@@ -1093,18 +1334,22 @@ otherwise it could decide to silently do nothing."
 (setq calendar-longitude 1.72)
 
 (let ((custom--inhibit-theme-enable nil))
-(custom-theme-set-faces
- 'kaolin-light
- '(org-checkbox ((t (:box (:line-width (1 . 1) :style released-button) :foreground "mint cream" :background "PaleVioletRed3"))))
- '(org-list-dt ((t (:inherit 'org-checkbox :foreground "mint cream" :underline nil))))
- ))
+  (custom-theme-set-faces
+   'kaolin-light
+   '(markdown-code-face ((t (:background "#272A36"))))
+   '(helm-ff-file ((t (:extend nil :background "#eee8d5" :foreground "#859900" :weight normal))))
+   '(org-checkbox ((t (:box (:line-width (1 . 1) :style released-button) :foreground "mint cream" :background "PaleVioletRed3"))))
+   '(org-list-dt ((t (:inherit 'org-checkbox :foreground "mint cream" :underline nil))))
+   ))
 
 (let ((custom--inhibit-theme-enable nil))
-(custom-theme-set-faces
- 'zenburn
- '(org-table ((t (:background "#4e4f4d" :foreground "#9FC59F"))))
- '(org-list-dt ((t (:inherit 'match :foreground "#8dc0d3" :underline t))))
- ))
+  (custom-theme-set-faces
+   'zenburn
+   '(markdown-code-face ((t (:background "#272A36"))))
+   '(helm-ff-file ((t (:extend nil :background "#eee8d5" :foreground "#859900" :weight normal))))
+   '(org-table ((t (:background "#4e4f4d" :foreground "#9FC59F"))))
+   '(org-list-dt ((t (:inherit 'match :foreground "#8dc0d3" :underline t))))
+   ))
 
 (enable-theme 'zenburn)
 (enable-theme 'kaolin-light)
@@ -1114,6 +1359,7 @@ otherwise it could decide to silently do nothing."
 (change-theme 'kaolin-light 'zenburn)
 
 
+
 (global-set-key (kbd "C-c <backspace>") 'c-hungry-delete-backward)
 (global-set-key (kbd "C-c <deletechar>") 'c-hungry-delete-forward)
 (put 'downcase-region 'disabled nil)
@@ -1121,14 +1367,14 @@ otherwise it could decide to silently do nothing."
 
 ;; latex document classes
 (add-to-list 'org-latex-classes
-        '("uea"
-        "\\documentclass[]{ueacmpstyle}"
-             ("\\section{%s}" . "\\section*{%s}")
-             ("\\subsection{%s}" . "\\subsection*{%s}")
-             ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
-             ("\\paragraph{%s}" . "\\paragraph*{%s}")
-             ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))
-        )
+             '("uea"
+               "\\documentclass[]{ueacmpstyle}"
+               ("\\section{%s}" . "\\section*{%s}")
+               ("\\subsection{%s}" . "\\subsection*{%s}")
+               ("\\subsubsection{%s}" . "\\subsubsection*{%s}")
+               ("\\paragraph{%s}" . "\\paragraph*{%s}")
+               ("\\subparagraph{%s}" . "\\subparagraph*{%s}"))
+             )
 
 ;; flycheck misra
 (require 'flycheck)
@@ -1166,10 +1412,11 @@ otherwise it could decide to silently do nothing."
 
 ;; (flycheck-add-next-checker 'c/c++-gcc     '(t . c/c++-cppcheck))
 ;; (flycheck-add-next-checker 'c/c++-cppcheck '(t . c/c++-misra))
-
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
+ '(helm-ff-file ((t (:extend nil :background "#eee8d5" :foreground "#859900" :weight normal))))
+ '(markdown-code-face ((t nil)))
  )

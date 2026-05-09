@@ -29,12 +29,6 @@ in {
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    # If you want to use JACK applications, uncomment this
-    #jack.enable = true;
-
-    # use the example session manager (no others are packaged yet so this is enabled by default,
-    # no need to redefine it in your config for now)
-    #media-session.enable = true;
   };
 
   hardware.bluetooth = {
@@ -82,7 +76,7 @@ in {
     flake = inputs.self.outPath;
     flags = [
       "--update-input"
-      "nixpkgs"
+      "lowrisc-it"
       "--commit-lock-file"
       "-L" # print build logs
     ];

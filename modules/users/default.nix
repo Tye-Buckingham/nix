@@ -9,7 +9,12 @@ in {
     nixpkgs,
     name,
   }: let
-    pkgs = nixpkgs.legacyPackages.${system};
+    pkgs = import nixpkgs {
+      system = "x86_64-linux";
+      config = {
+        allowUnfree = true;
+      };
+    };
   in {
     isNormalUser = true;
     createHome = true;
@@ -18,6 +23,7 @@ in {
       "networkmanager"
       "wheel"
       "bluetooth"
+      "docker"
     ];
     shell = pkgs."${userConfig.shell}";
   };
@@ -26,8 +32,18 @@ in {
     inputs,
     users,
   }: let
-    pkgs-unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
-    pkgs = inputs.nixpkgs.legacyPackages.${system};
+    pkgs-unstable = import inputs.nixpkgs-unstable {
+      system = "x86_64-linux";
+      config = {
+        allowUnfree = true;
+      };
+    };
+    pkgs = import inputs.nixpkgs {
+      system = "x86_64-linux";
+      config = {
+        allowUnfree = true;
+      };
+    };
   in {
     extraSpecialArgs = {inherit inputs pkgs-unstable pkgs userConfig;};
     useUserPackages = true;

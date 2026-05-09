@@ -10,7 +10,7 @@
 in {
   # system config
   nixosConfigurations = {
-    framework = nixpkgs.lib.nixosSystem {
+    tyeb = nixpkgs.lib.nixosSystem {
       specialArgs = {inherit inputs nixpkgs nixpkgs-unstable user-helpers userConfig;};
       modules = [
         ./framework
